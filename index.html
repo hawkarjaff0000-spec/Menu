@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl" id="mainHtml">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hybrid Digital Menu</title>
+    <style>
+        :root {
+            --bg-color: #f5f6fa;
+            --text-color: #333;
+            --card-bg: #ffffff;
+            --header-bg: linear-gradient(135deg, #2c3e50, #3498db);
+            --border-color: #e0e0e0;
+        }
+
+        body.dark-mode {
+            --bg-color: #1a1a2e;
+            --text-color: #f1f1f1;
+            --card-bg: #16213e;
+            --header-bg: linear-gradient(135deg, #0f3460, #16213e);
+            --border-color: #0f3460;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; transition: background 0.3s, color 0.3s; }
+        body { background-color: var(--bg-color); color: var(--text-color); padding-bottom: 60px; }
+        
+        .welcome-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #2c3e50, #2980b9);
+            z-index: 10000; display: none; flex-direction: column;
+            justify-content: center; align-items: center; color: white; cursor: pointer;
+        }
+
+        .lang-overlay { 
+            position: fixed; top:0; left:0; width:100%; height:100%; 
+            background:#2c3e50; z-index: 9999; display: flex; 
+            flex-direction: column; justify-content: center; align-items: center; gap: 20px; 
+        }
+        .start-lang-btn { width: 200px; padding: 15px; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; background: white; color: #2c3e50; }
+
+        header { background: var(--header-bg); color: white; text-align: center; padding: 30px 15px; position: relative; }
+        
+        /* 🌙 دوگمەی شەو و ڕۆژ */
+        .theme-toggle-btn {
+            position: absolute; top: 10px; right: 60px;
+            background: rgba(255,255,255,0.2); border: none; color: white;
+            padding: 5px 10px; border-radius: 5px; font-size: 14px; cursor: pointer;
+        }
+
+        .change-lang-top { position: absolute; top: 10px; left: 10px; background: rgba(255,255,255,0.2); border: none; color: white; padding: 5px 8px; border-radius: 5px; font-size: 11px; cursor: pointer; }
+        .admin-auth-btn { position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.2); border: none; color: white; padding: 5px 8px; border-radius: 5px; font-size: 11px; cursor: pointer; }
+
+        .main-categories { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: 15px; background: var(--card-bg); box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .main-cat-btn { background: var(--bg-color); border: 2px solid var(--border-color); color: var(--text-color); padding: 12px 5px; border-radius: 10px; text-align: center; font-weight: bold; font-size: 14px; cursor: pointer; }
+        .main-cat-btn.active { background: #3498db; color: white; border-color: #3498db; }
+
+        .menu-container { max-width: 600px; margin: 20px auto; padding: 0 15px; }
+        .menu-item { background: var(--card-bg); border-radius: 15px; padding: 12px; margin-bottom: 15px; display: flex; align-items: center; gap: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.04); }
+        .item-img { width: 80px; height: 80px; border-radius: 12px; object-fit: cover; background-color: #eee; }
+        .item-details { flex: 1; }
+        .item-info-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+        .item-title { font-size: 16px; font-weight: bold; color: var(--text-color); }
+        .item-price { font-weight: bold; color: #27ae60; font-size: 15px; }
+        .item-calories { font-size: 11px; color: #e67e22; background: #fdf2e9; padding: 2px 6px; border-radius: 4px; display: inline-block; }
+        
+        .admin-actions-btns { display: flex; gap: 8px; margin-top: 8px; }
+        .edit-item-btn { background: #e67e22; color: white; border: none; padding: 5px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; }
+        .delete-item-btn { background: #c0392b; color: white; border: none; padding: 5px 10px; border-radius: 4px; font-size: 11px; cursor: pointer; }
+
+        .admin-panel { display: none; background: var(--card-bg); margin: 20px 15px; padding: 15px; border-radius: 12px; border: 2px dashed #3498db; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 13px; margin-bottom: 5px; font-weight: bold; }
+        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+        .btn-submit { background: #27ae60; color: white; border: none; width: 100%; padding: 10px; border-radius: 6px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+        
+        .toggle-section { display: flex; justify-content: space-between; align-items: center; background: var(--bg-color); padding: 10px; margin-bottom: 8px; border-radius: 6px; }
+        .toggle-btn { padding: 4px 10px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .btn-on { background: #27ae60; color: white; }
+        .btn-off { background: #c0392b; color: white; }
+        .ltr { direction: ltr !important; }
+    </style>
+</head>
+<body>
+
+    <div class="welcome-overlay" id="welcomeOverlay" onclick="dismissWelcome()">
+        <h1 id="welcome-text-h1">بەخێربێن 🍕</h1>
+        <p id="welcome-text-p">أهلاً وسهلاً | Welcome</p>
+    </div>
+
+    <div class="lang-overlay" id="langOverlay">
+        <h2>تکایە زمانێک هەڵبژێرە / اختر لغة / Choose Language</h2>
+        <button class="start-lang-btn" onclick="selectInitialLang('ku')">کوردی</button>
+        <button class="start-lang-btn" onclick="selectInitialLang('ar')">العربية</button>
+        <button class="start-lang-btn" onclick="selectInitialLang('en')">English</button>
+    </div>
+
+    <header>
+        <button class="change-lang-top" onclick="showLangOverlay()" id="btn-change-lang">گۆڕینی زمان</button>
+        <!-- 🌙 دوگمەی گۆڕینی شەو و ڕۆژ -->
+        <button class="theme-toggle-btn" onclick="toggleTheme()" id="themeBtn">🌙</button>
+        <button class="admin-auth-btn" onclick="loginAdmin()">Admin</button>
+        <h1 id="txt-title">چێشتخانەی خێرا</h1>
+        <p id="txt-subtitle">مینیۆی زیرەکی تێکەڵاو</p>
+    </header>
+
+    <div class="main-categories">
+        <div class="main-cat-btn active" id="btn-fastfood" onclick="switchMainCat('fastfood')">خواردنی خێرا</div>
+        <div class="main-cat-btn" id="btn-juice" onclick="switchMainCat('juice')">شەربەت</div>
+        <div class="main-cat-btn" id="btn-icecream" onclick="switchMainCat('icecream')">ئایسکریم</div>
+    </div>
+
+    <div class="menu-container" id="menu-items-box"></div>
+
+    <div class="admin-panel" id="adminBox">
+        <h2 id="txt-admin-title">پانێڵی خاوەن کار (ئادمین)</h2>
+        <input type="hidden" id="edit-item-id" value="">
+        
+        <div style="margin-bottom: 20px;">
+            <h4 style="margin-bottom: 8px;" id="txt-control-sections">کۆنتڕۆڵی بەشەکان:</h4>
+            <div class="toggle-section"><span>خواردنی خێرا</span><button class="toggle-btn btn-on" id="status-fastfood" onclick="toggleSection('fastfood')">ON</button></div>
+            <div class="toggle-section"><span>شەربەت</span><button class="toggle-btn btn-on" id="status-juice" onclick="toggleSection('juice')">ON</button></div>
+            <div class="toggle-section"><span>ئایسکریم</span><button class="toggle-btn btn-on" id="status-icecream" onclick="toggleSection('icecream')">ON</button></div>
+        </div>
+
+        <h4 style="margin-bottom: 8px;" id="txt-add-item">زیادکردن / دەستکاری خواردن:</h4>
+        <div class="form-group"><label>دیاریکردنی بەش:</label>
+            <select id="input-cat">
+                <option value="fastfood">خواردنی خێرا</option>
+                <option value="juice">شەربەت</option>
+                <option value="icecream">ئایسکریم</option>
+            </select>
+        </div>
+        <div class="form-group"><label id="lbl-name">ناو:</label><input type="text" id="input-name"></div>
+        <div class="form-group"><label id="lbl-price">نرخ:</label><input type="text" id="input-price"></div>
+        <div class="form-group"><label id="lbl-cal">کالۆری (ئارەزوومەندانە):</label><input type="text" id="input-calories"></div>
+        <div class="form-group"><label id="lbl-img">وێنە:</label><input type="file" id="input-image" accept="image/*"></div>
+        <button class="btn-submit" onclick="saveItem()" id="btn-save">پاشەکەوتکردن</button>
+        <button class="btn-submit" id="btn-cancel-edit" onclick="cancelEdit()" style="background:#7f8c8d; display:none; margin-top:5px;">پاشگەزبوونەوە</button>
+    </div>
+
+    <script>
+        const defaultOfflineItems = [
+            { id: 1, name: "کباب بەڕێوەبەر", price: "8,000 د.ع", calories: "500 Cal", category: "fastfood", image: "" },
+            { id: 2, name: "شەربەتی فرێش", price: "3,000 د.ع", calories: "", category: "juice", image: "" }
+        ];
+
+        let menuData = JSON.parse(localStorage.getItem('hybrid_menu_data')) || defaultOfflineItems;
+        let sectionStatus = JSON.parse(localStorage.getItem('hybrid_section_status')) || { fastfood: true, juice: true, icecream: true };
+        
+        let currentCategory = 'fastfood';
+        let currentLang = 'ku';
+        let base64ImageString = "";
+        let isAdminLoggedIn = false;
+
+        window.onload = function() {
+            const savedLang = localStorage.getItem('user_lang');
+            if(savedLang) {
+                document.getElementById('langOverlay').style.display = 'none';
+                changeLang(savedLang);
+            }
+            // 🌙 خوێندنەوەی دۆخی شەو و ڕۆژی پاشەکەوتکراو
+            const savedTheme = localStorage.getItem('theme_mode');
+            if(savedTheme === 'dark') {
+                document.body.classList.add('dark-mode');
+                document.getElementById('themeBtn').innerText = '☀️';
+            }
+            renderMenu();
+        };
+
+        // 🌙 فەنکشنی گۆڕینی دۆخی شەو و ڕۆژ
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            document.getElementById('themeBtn').innerText = isDark ? '☀️' : '🌙';
+            localStorage.setItem('theme_mode', isDark ? 'dark' : 'light');
+        }
+
+        function selectInitialLang(lang) {
+            localStorage.setItem('user_lang', lang);
+            document.getElementById('langOverlay').style.display = 'none';
+            changeLang(lang);
+            document.getElementById('welcomeOverlay').style.display = 'flex';
+            setTimeout(dismissWelcome, 2000);
+        }
+
+        function dismissWelcome() {
+            document.getElementById('welcomeOverlay').style.display = 'none';
+        }
+
+        function showLangOverlay() {
+            document.getElementById('langOverlay').style.display = 'flex';
+        }
+
+        document.getElementById('input-image').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(event) { base64ImageString = event.target.result; };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function loginAdmin() {
+            if(prompt("پاسوۆرد بنووسە:") === "1998") {
+                isAdminLoggedIn = true;
+                document.getElementById('adminBox').style.display = 'block';
+                updateAdminButtons();
+                renderMenu();
+            } else { alert("پاسوۆرد هەڵەیە!"); }
+        }
+
+        const translations = {
+            ku: { title: "چێشتخانەی خێرا", subtitle: "مینیۆی زیرەکی تێکەڵاو", admin: "پانێڵی خاوەن کار (ئادمین)", control: "کۆنتڕۆڵی بەشەکان:", add: "زیادکردن / دەستکاری خواردن:", name: "ناو:", price: "نرخ:", cal: "کالۆری:", img: "وێنە:", save: "پاشەکەوتکردن", changeLang: "گۆڕینی زمان" },
+            ar: { title: "مطعم الوجبات السريعة", subtitle: "قائمة طعام هجينة ذكية", admin: "لوحة تحكم المالك", control: "التحكم بالأقسام:", add: "إضافة / تعديل وجبة:", name: "الاسم:", price: "السعر:", cal: "السعرات:", img: "الصورة:", save: "حفظ", changeLang: "تغيير اللغة" },
+            en: { title: "Fast Food", subtitle: "Hybrid Smart Menu", admin: "Admin Panel", control: "Control Sections:", add: "Add / Edit Item:", name: "Name:", price: "Price:", cal: "Calories:", img: "Image:", save: "Save", changeLang: "Change Language" }
+        };
+
+        function changeLang(lang) {
+            currentLang = lang;
+            document.getElementById('mainHtml').setAttribute('dir', lang === 'en' ? 'ltr' : 'rtl');
+            document.getElementById('txt-title').innerText = translations[lang].title;
+            document.getElementById('txt-subtitle').innerText = translations[lang].subtitle;
+            document.getElementById('txt-admin-title').innerText = translations[lang].admin;
+            document.getElementById('txt-control-sections').innerText = translations[lang].control;
+            document.getElementById('txt-add-item').innerText = translations[lang].add;
+            document.getElementById('lbl-name').innerText = translations[lang].name;
+            document.getElementById('lbl-price').innerText = translations[lang].price;
+            document.getElementById('lbl-cal').innerText = translations[lang].cal;
+            document.getElementById('lbl-img').innerText = translations[lang].img;
+            document.getElementById('btn-save').innerText = translations[lang].save;
+            document.getElementById('btn-change-lang').innerText = translations[lang].changeLang;
+            renderMenu();
+        }
+
+        function switchMainCat(cat) {
+            if (!sectionStatus[cat]) { alert("داخراوە!"); return; }
+            currentCategory = cat;
+            document.querySelectorAll('.main-cat-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`btn-${cat}`).classList.add('active');
+            renderMenu();
+        }
+
+        function toggleSection(cat) {
+            sectionStatus[cat] = !sectionStatus[cat];
+            localStorage.setItem('hybrid_section_status', JSON.stringify(sectionStatus));
+            updateAdminButtons();
+            renderMenu();
+        }
+
+        function updateAdminButtons() {
+            Object.keys(sectionStatus).forEach(cat => {
+                const btn = document.getElementById(`status-${cat}`);
+                if(btn) {
+                    btn.innerText = sectionStatus[cat] ? "ON" : "OFF";
+                    btn.className = sectionStatus[cat] ? "toggle-btn btn-on" : "toggle-btn btn-off";
+                }
+            });
+        }
+
+        function saveItem() {
+            const id = document.getElementById('edit-item-id').value;
+            const name = document.getElementById('input-name').value;
+            const price = document.getElementById('input-price').value;
+            const calories = document.getElementById('input-calories').value;
+            const category = document.getElementById('input-cat').value;
+
+            if(!name || !price) return;
+
+            if(id) {
+                const index = menuData.findIndex(item => item.id == id);
+                if(index !== -1) {
+                    menuData[index].name = name;
+                    menuData[index].price = price;
+                    menuData[index].calories = calories;
+                    menuData[index].category = category;
+                    if(base64ImageString) menuData[index].image = base64ImageString;
+                }
+            } else {
+                menuData.push({ id: Date.now(), name, price, calories, category, image: base64ImageString });
+            }
+
+            localStorage.setItem('hybrid_menu_data', JSON.stringify(menuData));
+            cancelEdit();
+            renderMenu();
+        }
+
+        function startEdit(id) {
+            const item = menuData.find(i => i.id == id);
+            if(item) {
+                document.getElementById('edit-item-id').value = item.id;
+                document.getElementById('input-name').value = item.name;
+                document.getElementById('input-price').value = item.price;
+                document.getElementById('input-calories').value = item.calories;
+                document.getElementById('input-cat').value = item.category;
+                document.getElementById('btn-cancel-edit').style.display = 'block';
+            }
+        }
+
+        function deleteItem(id) {
+            if(confirm("ئایا دڵنیایت لە سڕینەوەی ئەم خواردنە؟")) {
+                menuData = menuData.filter(item => item.id != id);
+                localStorage.setItem('hybrid_menu_data', JSON.stringify(menuData));
+                renderMenu();
+            }
+        }
+
+        function cancelEdit() {
+            document.getElementById('edit-item-id').value = '';
+            document.getElementById('input-name').value = '';
+            document.getElementById('input-price').value = '';
+            document.getElementById('input-calories').value = '';
+            document.getElementById('input-image').value = '';
+            base64ImageString = "";
+            document.getElementById('btn-cancel-edit').style.display = 'none';
+        }
+
+        function renderMenu() {
+            const box = document.getElementById('menu-items-box');
+            box.innerHTML = '';
+            const filtered = menuData.filter(item => item.category === currentCategory);
+
+            filtered.forEach(item => {
+                const itemEl = document.createElement('div');
+                itemEl.className = 'menu-item';
+                const imgSrc = item.image || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="%23ccc"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>';
+                const calTag = item.calories ? `<span class="item-calories">${item.calories}</span>` : '';
+                
+                const adminBtnsHtml = isAdminLoggedIn ? `
+                    <div class="admin-actions-btns">
+                        <button class="edit-item-btn" onclick="startEdit(${item.id})">Edit</button>
+                        <button class="delete-item-btn" onclick="deleteItem(${item.id})">Delete</button>
+                    </div>` : '';
+
+                itemEl.innerHTML = `
+                    <img src="${imgSrc}" class="item-img">
+                    <div class="item-details">
+                        <div class="item-info-row">
+                            <span class="item-title">${item.name}</span>
+                            <span class="item-price">${item.price}</span>
+                        </div>
+                        ${calTag}
+                        ${adminBtnsHtml}
+                    </div>
+                `;
+                box.appendChild(itemEl);
+            });
+        }
+    </script>
+</body>
+</html>
